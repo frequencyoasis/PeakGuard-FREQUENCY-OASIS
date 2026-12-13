@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Frequency Oasis PeakGuard: look-ahead limiting and peak control in the browser. Your audio never leaves your device.">
+<title>PeakGuard — Frequency Oasis</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="appbar">
+  <img src="icon-192.png" alt="" width="34" height="34">
+  <div><h1>PeakGuard</h1><p>FREQUENCY OASIS</p></div>
+  <button id="install" class="chip" hidden>Install</button>
+  <label class="chip solid">Open<input id="file" type="file" accept="audio/*,.wav,.mp3,.flac,.ogg" hidden></label>
+</header>
+
+<main id="main" data-tab="control">
+  <section class="stage">
+    <div class="seg views" role="tablist" aria-label="Visual">
+      <button data-view="corona" aria-pressed="true">Corona</button>
+      <button data-view="strata" aria-pressed="false">Strata</button>
+      <button data-view="lens" aria-pressed="false">Lens</button>
+    </div>
+    <canvas id="scope" role="img" aria-label="Live picture of the limiter's input, output and gain reduction"></canvas>
+    <div class="grline">
+      <span>GR</span><div class="bar"><i id="grFill"></i><b id="grHold"></b></div><output id="grNow">0.0 dB</output>
+    </div>
+    <div class="monitor">
+      <div class="seg" aria-label="Compare">
+        <button id="abA" aria-pressed="false">A · Original</button>
+        <button id="abB" aria-pressed="true">B · Limited</button>
+      </div>
+      <button id="match" class="chip" aria-pressed="false">Level match</button>
+      <button id="bypass" class="chip" aria-pressed="false">Bypass</button>
+    </div>
+    <p id="monitorNote" class="note"></p>
+  </section>
+
+  <section class="page" data-page="control">
+    <div class="card">
+      <h2>Mode</h2>
+      <div id="modes" class="chips"></div>
+      <p id="modeNote" class="note"></p>
+    </div>
+    <div class="card" id="sliders"></div>
+    <div class="card">
+      <label class="switch"><span>True-peak detection<small>8x interpolation, 0.3 dB guard below the ceiling</small></span><input id="truePeak" type="checkbox"></label>
+      <label class="switch"><span>Adaptive release<small>Slows recovery after sustained reduction</small></span><input id="adaptive" type="checkbox"></label>
+      <p id="latency" class="note"></p>
+      <button id="reset" class="chip">Reset settings</button>
+    </div>
+  </section>
+
+  <section class="page" data-page="meters">
+    <div class="card">
+      <h2>Gain reduction <small>last 10 s</small></h2>
+      <canvas id="history" class="graph"></canvas>
+      <dl class="stats three">
+        <div><dt>Current</dt><dd id="mCur">0.0</dd></div>
+        <div><dt>Peak (held)</dt><dd id="mHold">0.0</dd></div>
+        <div><dt>Max since reset</dt><dd id="mMax">0.0</dd></div>
+      </dl>
+      <p id="mActive" class="note">Not playing.</p>
+    </div>
+    <div class="card">
+      <h2>Levels</h2>
+      <div class="meter" id="inMeter"></div>
+      <div class="meter" id="outMeter"></div>
+      <button id="peakReset" class="chip">Reset peaks and clip</button>
+      <p class="note">Sample peak and true peak are separate readings. RMS is not loudness (LUFS).</p>
+    </div>
+    <div class="card">
+      <h2>Transfer curve</h2>
+      <canvas id="curve" class="square"></canvas>
+      <p class="note">Steady-state response of the engine with your settings.</p>
+    </div>
+    <div class="card">
+      <h2>Whole file <small id="anState">no file</small></h2>
+      <table><thead><tr><th></th><th>Input</th><th>Output</th></tr></thead><tbody id="analysis"></tbody></table>
+      <p id="anNote" class="note"></p>
+    </div>
+  </section>
+
+  <section class="page" data-page="files">
+    <div class="card">
+      <h2>Audio</h2>
+      <dl id="info" class="stats two"><div><dt>File</dt><dd>Nothing loaded</dd></div></dl>
+      <button id="demo" class="chip solid">Load demo loop</button>
+      <p class="note">WAV and MP3 work everywhere; FLAC and OGG depend on your browser. Mono or stereo, up to 15 minutes. Audio never leaves this device.</p>
+    </div>
+    <div class="card">
+      <h2>Export</h2>
+      <div class="row">
+        <select id="depth" aria-label="Bit depth"><option value="24">24-bit WAV</option><option value="16">16-bit WAV (dithered)</option><option value="32">32-bit float WAV</option></select>
+        <button id="export" class="chip solid" disabled>Export limited</button>
+      </div>
+      <p class="note">Renders with the same engine you hear, at the file's sample rate, latency removed. 16 and 24-bit rounding can move a peak by about one step.</p>
+    </div>
+    <div class="card">
+      <h2>My presets</h2>
+      <div class="row"><input id="presetName" type="text" maxlength="32" placeholder="Preset name" aria-label="Preset name"><button id="presetSave" class="chip solid">Save</button></div>
+      <ul id="presets"></ul>
+    </div>
+    <div class="card">
+      <h2>Straight talk <a href="selftest.html">Run engine self-test</a></h2>
+      <p class="note">The sample-peak ceiling is enforced on every sample. True-peak control is estimated by 8x interpolation: in the project's tests it stayed under the ceiling on music and drifted up to 0.1 dB over on harsh white noise. It is not a certified true-peak meter. Lossy encoding (MP3, AAC) can raise peaks again, so leave headroom. Heavy limiting changes the sound; compare with A/B.</p>
+      <p class="note"><em>We do not copy. We build our own engineering, our own language, our own visual identity and our own tools.</em></p>
+    </div>
+  </section>
+</main>
+
+<footer class="dock">
+  <div class="timeline">
+    <canvas id="overview"></canvas>
+    <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek" disabled>
+  </div>
+  <div class="transport">
+    <output id="time">0:00</output>
+    <button id="stop" class="round" aria-label="Stop" disabled><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
+    <button id="play" class="fab" aria-label="Play" disabled><svg viewBox="0 0 24 24"><path id="playIcon" d="M8 5v14l11-7z"/></svg></button>
+    <output id="duration">0:00</output>
+  </div>
+</footer>
+
+<nav class="nav" aria-label="Sections">
+  <button data-go="control" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg><span>Control</span></button>
+  <button data-go="meters"><svg viewBox="0 0 24 24"><path d="M5 9h3v10H5zm5.5-4h3v14h-3zM16 13h3v6h-3z"/></svg><span>Meters</span></button>
+  <button data-go="files"><svg viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z"/></svg><span>Files</span></button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

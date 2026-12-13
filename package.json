@@ -1,0 +1,1 @@
+{ "name": "peakguard", "private": true, "type": "module", "scripts": { "test": "node test.js" } }
